@@ -7,7 +7,7 @@ export default function TermsContent() {
         Terms of Service
       </h1>
       <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>
-        Last updated: November 2, 2026
+        Last updated: December 2, 2026
       </p>
 
       <div className="space-y-8 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
@@ -179,7 +179,78 @@ export default function TermsContent() {
             <li>Scraping, crawling, or automated data collection without authorization</li>
             <li>Posting content that infringes on intellectual property rights</li>
             <li>Using The Mall to facilitate money laundering or fraud</li>
+            <li>Collecting money from others and holding it on their behalf without authorization</li>
           </ul>
+
+          <h3 className="font-semibold mt-6 mb-2" style={{ color: "var(--text)" }}>
+            Compliance Reviews
+          </h3>
+          <p className="mb-3">
+            We monitor The Mall for compliance with these Terms. This includes automated screening
+            and periodic review by us of stores, listings, profiles, campaigns, and posted content.
+            When evaluating a report or a suspected violation, we may also consider publicly
+            available information, including social media and news reporting.
+          </p>
+          <p className="mb-3">
+            Review is not continuous and is not a guarantee. We are not obligated to detect every
+            violation, and our failure to act on one violation is not a waiver of our right to act
+            on any other.
+          </p>
+
+          <h3 className="font-semibold mt-6 mb-2" style={{ color: "var(--text)" }}>
+            Enforcement &amp; Escalation
+          </h3>
+          <p className="mb-3">
+            When we identify a violation, we will ordinarily notify the account holder, describe the
+            issue, and give a reasonable opportunity to correct it. Notice may be delivered by email,
+            in-platform notification, or a notice on the affected store.
+          </p>
+          <p className="mb-3">
+            If the violation is not corrected within the period stated in the notice, or if it
+            recurs, we may take any of the following actions, in any order and at our sole
+            discretion:
+          </p>
+          <ul className="list-disc pl-6 space-y-2">
+            <li>Remove or restrict the offending content, listing, or campaign</li>
+            <li>Place the store in a limited, hidden, or unlisted state</li>
+            <li>Suspend the account</li>
+            <li>Terminate the account and delete the store</li>
+          </ul>
+          <p className="mt-3">
+            <strong style={{ color: "var(--text)" }}>
+              We may act immediately, without prior notice, and without further warning
+            </strong>{" "}
+            where a violation involves illegality, fraud, deception, a risk to any person&apos;s
+            safety, a requirement of a payment processor or card network, a legal obligation,
+            infringement of another party&apos;s rights, an attempt to evade these Terms, or a repeat
+            offense. Account termination for a violation is at our sole discretion and any
+            subscription fees already paid are non-refundable.
+          </p>
+
+          <h3 className="font-semibold mt-6 mb-2" style={{ color: "var(--text)" }}>
+            Donation and Fundraising Pages
+          </h3>
+          <p className="mb-3">
+            The Mall may allow accounts to publish pages asking for donations or funding. If you do,
+            you are solely responsible for that campaign and for the accuracy of everything on it.
+            By publishing a campaign you agree that:
+          </p>
+          <ul className="list-disc pl-6 space-y-2">
+            <li>You are at least 18 years old and legally able to enter into a contract</li>
+            <li>You will use the funds for the purpose stated on the campaign page</li>
+            <li>You will not misrepresent your identity, your need, your affiliation, or the use of funds</li>
+            <li>You will not offer equity, revenue share, profit participation, investment returns, or loans</li>
+            <li>You will not offer raffles, sweepstakes, prizes, tickets, goods, or services in exchange for a donation</li>
+            <li>You will not state or imply that a donation is tax-deductible unless you are a qualified organization under Section 501(c)(3)</li>
+            <li>You will disclose your relationship to any beneficiary and how funds will be delivered to them</li>
+            <li>You will describe how any funds raised beyond the stated goal will be used</li>
+          </ul>
+          <p className="mt-3">
+            The Mall does not hold, process, or guarantee campaign funds, and does not verify the
+            truth of any campaign. Donors give at their own risk. Campaigns that misrepresent a
+            need, a beneficiary, or the use of funds may be removed immediately and the account
+            terminated.
+          </p>
         </section>
 
         <section>
@@ -284,8 +355,10 @@ export default function TermsContent() {
           </h2>
           <p className="mb-3">
             We reserve the right to suspend or terminate accounts that violate these terms, at our
-            sole discretion, with or without notice. Store leases terminated for violation are
-            non-refundable.
+            sole discretion, with or without notice, and to remove any store, listing, campaign, or
+            content associated with the account. Where notice is given under Section 8, continued
+            violation after that notice authorizes termination without further warning. Store leases
+            terminated for violation are non-refundable.
           </p>
           <p>
             You may delete your account at any time. Upon deletion, your subscription (if any) will
