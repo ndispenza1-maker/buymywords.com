@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test:letty": "node --experimental-strip-types scripts/test-letty-challenge.mts",
-    "test:connect": "node --experimental-strip-types scripts/test-connect.mts"
+    "test:connect": "node --experimental-strip-types scripts/test-connect.mts",
+    "connect:doctor": "node --experimental-strip-types scripts/connect-doctor.mts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
