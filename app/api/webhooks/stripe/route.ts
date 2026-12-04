@@ -14,12 +14,17 @@ export async function POST(request: NextRequest) {
 
   const body = await request.text();
   const sig = request.headers.get("stripe-signature");
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  let event: Stripe.Event;
+  // Two endpoints point here: the platform endpoint (subscriptions) and the
+  // Connect endpoint (connected-account events). Each has its own signing
+  // secret, so try both and accept whichever verifies.
+  const webhookSecrets = [
+    process.env.STRIPE_WEBHOOK_SECRET,
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET,
+  ].filter((s): s is string => !!s);
 
-  if (!webhookSecret) {
-    console.error("STRIPE_WEBHOOK_SECRET not configured — rejecting webhook");
+  if (!webhookSecrets.length) {
+    console.error("No Stripe webhook secret configured — rejecting webhook");
     return NextResponse.json({ error: "Webhook not configured" }, { status: 500 });
   }
 
@@ -27,10 +32,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing stripe-signature header" }, { status: 400 });
   }
 
-  try {
-    event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
-  } catch (err) {
-    console.error("Webhook signature failed:", err);
+  let event: Stripe.Event | null = null;
+  for (const secret of webhookSecrets) {
+    try {
+      event = stripe.webhooks.constructEvent(body, sig, secret);
+      break;
+    } catch {
+      // try the next secret
+    }
+  }
+
+  if (!event) {
+    console.error("Webhook signature failed for all configured secrets");
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
