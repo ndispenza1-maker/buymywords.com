@@ -82,29 +82,57 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
             chatHistory={store.assistant_chat_history || []}
             ownerName={store.display_name}
           />
-          <a
-            href={`/store/${store.user_id}/payments`}
+          <div
             style={{
               position: "fixed",
               left: 20,
               bottom: 20,
               zIndex: 80,
               display: "flex",
-              alignItems: "center",
+              flexDirection: "column",
+              alignItems: "flex-start",
               gap: 8,
-              padding: "10px 16px",
-              borderRadius: 999,
-              textDecoration: "none",
-              fontSize: 14,
-              fontWeight: 700,
-              background: "var(--bg-card)",
-              border: "1px solid var(--border)",
-              color: "var(--text)",
-              boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
             }}
           >
-            💳 Get Paid
-          </a>
+            <a
+              href={`/store/${store.user_id}/orders`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                borderRadius: 999,
+                textDecoration: "none",
+                fontSize: 14,
+                fontWeight: 700,
+                background: "var(--bg-card)",
+                border: "1px solid var(--border)",
+                color: "var(--text)",
+                boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+              }}
+            >
+              📦 Orders
+            </a>
+            <a
+              href={`/store/${store.user_id}/payments`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                borderRadius: 999,
+                textDecoration: "none",
+                fontSize: 14,
+                fontWeight: 700,
+                background: "var(--bg-card)",
+                border: "1px solid var(--border)",
+                color: "var(--text)",
+                boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+              }}
+            >
+              💳 Get Paid
+            </a>
+          </div>
         </>
       ) : (
         <StoreVisitorView store={store} products={shopProducts} />

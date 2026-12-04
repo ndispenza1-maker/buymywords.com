@@ -34,6 +34,19 @@ export interface OwnerStore {
   email: string;
 }
 
+export interface StoreOrder {
+  stripe_session_id: string;
+  order_code: string | null;
+  product_name: string | null;
+  buyer_email: string | null;
+  buyer_name: string | null;
+  shipping_address: string | null;
+  amount_cents: number;
+  currency: string;
+  created_at: string;
+  shipped_at: string | null;
+}
+
 export interface StoreProduct {
   id: string;
   store_id: string;
@@ -89,7 +102,9 @@ async function ensureSchema(): Promise<void> {
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS buyer_name TEXT`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipping_address TEXT`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS product_name TEXT`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipped_at TIMESTAMP`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_store_purchases_order_code ON store_purchases(order_code) WHERE order_code IS NOT NULL`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_store_purchases_store_created ON store_purchases(store_id, created_at DESC)`;
 
   schemaReady = true;
 }
@@ -490,6 +505,91 @@ export async function createStoreCheckout(params: {
       status: 502,
     };
   }
+}
+
+/* ── Fulfilment (Orders tab) ── */
+
+const ORDER_COLUMNS = `
+  stripe_session_id, order_code, product_name, buyer_email, buyer_name,
+  shipping_address, amount_cents, currency, created_at, shipped_at
+`;
+
+/** Owner's orders, newest first. `filter` defaults to everything. */
+export async function listStoreOrders(
+  storeId: string,
+  filter: "to_ship" | "shipped" | "all" = "all",
+  limit = 200
+): Promise<StoreOrder[]> {
+  await ensureSchema();
+  const sql = getSQL();
+  const cap = Math.min(Math.max(1, limit), 500);
+
+  const rows =
+    filter === "to_ship"
+      ? await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId} AND shipped_at IS NULL
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT ${cap}
+        `
+      : filter === "shipped"
+      ? await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId} AND shipped_at IS NOT NULL
+          ORDER BY shipped_at DESC NULLS LAST
+          LIMIT ${cap}
+        `
+      : await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId}
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT ${cap}
+        `;
+
+  return rows as StoreOrder[];
+}
+
+/** Exact lookup for the print view (packing slips selected by code). */
+export async function getStoreOrdersByCodes(
+  storeId: string,
+  codes: string[]
+): Promise<StoreOrder[]> {
+  await ensureSchema();
+  if (!codes.length) return [];
+  const sql = getSQL();
+  const rows = await sql`
+    SELECT ${sql.unsafe(ORDER_COLUMNS)}
+    FROM store_purchases
+    WHERE store_id = ${storeId} AND order_code = ANY(${codes}::text[])
+    ORDER BY created_at DESC NULLS LAST
+  `;
+  return rows as StoreOrder[];
+}
+
+/** Mark shipped (or undo). Returns the new shipped_at, or null if not found. */
+export async function setOrderShipped(
+  storeId: string,
+  orderCode: string,
+  shipped: boolean
+): Promise<{ ok: true; shippedAt: string | null } | { ok: false }> {
+  await ensureSchema();
+  const sql = getSQL();
+  const rows = shipped
+    ? await sql`
+        UPDATE store_purchases SET shipped_at = NOW()
+        WHERE store_id = ${storeId} AND order_code = ${orderCode}
+        RETURNING shipped_at
+      `
+    : await sql`
+        UPDATE store_purchases SET shipped_at = NULL
+        WHERE store_id = ${storeId} AND order_code = ${orderCode}
+        RETURNING shipped_at
+      `;
+  if (!rows.length) return { ok: false };
+  return { ok: true, shippedAt: (rows[0].shipped_at as string) ?? null };
 }
 
 /** Idempotent purchase record + buyer-facing order code — the seed for "Manage Books". */

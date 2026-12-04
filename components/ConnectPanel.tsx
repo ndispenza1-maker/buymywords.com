@@ -159,13 +159,22 @@ export default function ConnectPanel({ storeId, storeName, storePath }: ConnectP
   return (
     <main className="max-w-2xl mx-auto px-6 py-8">
       <div className="mb-6">
-        <a
-          href={storePath}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold no-underline"
-          style={{ background: "var(--bg-card)", border: "1px solid var(--border)", color: "var(--text)" }}
-        >
-          ← Back to your store
-        </a>
+        <div className="flex items-center gap-2 flex-wrap">
+          <a
+            href={storePath}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold no-underline"
+            style={{ background: "var(--bg-card)", border: "1px solid var(--border)", color: "var(--text)" }}
+          >
+            ← Back to your store
+          </a>
+          <a
+            href={`${storePath}/orders`}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold no-underline"
+            style={{ background: "var(--bg-card)", border: "1px solid var(--border)", color: "var(--text)" }}
+          >
+            📦 Orders
+          </a>
+        </div>
         <h1 className="text-2xl font-bold mt-4" style={{ color: "var(--text)" }}>
           Get Paid
         </h1>
