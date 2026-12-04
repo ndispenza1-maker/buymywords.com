@@ -161,12 +161,12 @@ export default function ConnectPanel({ storeId, storeName, storePath }: ConnectP
       <div className="mb-6">
         <a
           href={storePath}
-          className="text-xs no-underline"
-          style={{ color: "var(--text-muted)" }}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold no-underline"
+          style={{ background: "var(--bg-card)", border: "1px solid var(--border)", color: "var(--text)" }}
         >
           ← Back to your store
         </a>
-        <h1 className="text-2xl font-bold mt-2" style={{ color: "var(--text)" }}>
+        <h1 className="text-2xl font-bold mt-4" style={{ color: "var(--text)" }}>
           Get Paid
         </h1>
         <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
@@ -315,6 +315,20 @@ export default function ConnectPanel({ storeId, storeName, storePath }: ConnectP
           </div>
         </>
       )}
+
+      <div className="mt-8 flex flex-col items-start gap-2">
+        <a
+          href={storePath}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold no-underline"
+          style={{ background: "var(--accent)", color: "var(--text-inverse)" }}
+        >
+          Done — open your store →
+        </a>
+        <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+          Buy buttons show to shoppers, not to you. Open your store link in a private
+          window to see exactly what visitors see.
+        </p>
+      </div>
     </main>
   );
 }
