@@ -172,7 +172,42 @@ async function ensureConnectedAccount(store: OwnerStore): Promise<string> {
   const sql = getSQL();
   await sql`UPDATE stores SET stripe_account_id = ${account.id} WHERE id = ${store.id}`;
   store.stripe_account_id = account.id;
+  await enableExtraPaymentMethods(account.id);
   return account.id;
+}
+
+/**
+ * Turn on the payment methods shoppers expect beyond cards (wallets ride on
+ * cards for free). Best-effort: an ineligible capability must never block a
+ * store from being created. Some only surface above a cart minimum — Affirm
+ * ~$50, Afterpay ~$35 — so a $10 item may still show only card/Klarna/Link.
+ */
+const EXTRA_CAPABILITIES = [
+  "link_payments",
+  "cashapp_payments",
+  "klarna_payments",
+  "affirm_payments",
+  "afterpay_clearpay_payments",
+  "ach_debit_payments",
+] as const;
+
+async function enableExtraPaymentMethods(accountId: string): Promise<void> {
+  const stripe = getStripe();
+  for (const cap of EXTRA_CAPABILITIES) {
+    try {
+      const patch = {
+        configuration: { merchant: { capabilities: { [cap]: { requested: true } } } },
+      } as unknown as Parameters<typeof stripe.v2.core.accounts.update>[1];
+      await stripe.v2.core.accounts.update(accountId, patch);
+    } catch (e) {
+      // Not available for this country/entity/cart profile — skip quietly.
+      console.warn(
+        "Payment capability unavailable:",
+        cap,
+        (e as { code?: string }).code ?? (e as { message?: string }).message
+      );
+    }
+  }
 }
 
 /**
