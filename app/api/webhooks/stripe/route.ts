@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe, PRICE_TIERS } from "@/lib/stripe";
 import { LETTY_PRICE_CENTS, grantPaidCredit, recordPurchase } from "@/lib/letty-challenge";
-import { recordStorePurchase } from "@/lib/connect";
+import { recordStorePurchase, getStoreContact } from "@/lib/connect";
+import { formatShippingAddress, sendOrderConfirmation } from "@/lib/orders";
 import { getSQL } from "@/lib/db";
 import Stripe from "stripe";
 
@@ -55,13 +56,41 @@ export async function POST(request: NextRequest) {
       if (event.account && session.metadata?.kind === "store_purchase" && session.payment_status === "paid") {
         const storeId = session.metadata.store_id;
         if (storeId) {
-          await recordStorePurchase({
+          const shippingDetails = session.collected_information?.shipping_details ?? null;
+          const shipping = formatShippingAddress(
+            shippingDetails?.address ?? null,
+            shippingDetails?.name ?? session.customer_details?.name ?? null
+          );
+          const buyerEmail = session.customer_details?.email ?? null;
+          const productName = session.metadata.product_name ?? "Your order";
+
+          const result = await recordStorePurchase({
             sessionId: session.id,
             storeId,
             productId: session.metadata.product_id ?? null,
             amountCents: session.amount_total ?? 0,
             currency: session.currency ?? "usd",
+            buyerEmail,
+            buyerName: session.customer_details?.name ?? null,
+            shippingAddress: shipping,
+            productName,
           });
+
+          // Only on first record — webhook retries must not re-send the receipt.
+          if (result.inserted && result.orderCode) {
+            const contact = await getStoreContact(storeId);
+            await sendOrderConfirmation({
+              to: buyerEmail,
+              bcc: contact.email,
+              storeName: contact.name,
+              orderCode: result.orderCode,
+              productName,
+              amountCents: session.amount_total ?? 0,
+              currency: session.currency ?? "usd",
+              shippingAddress: shipping,
+              buyerName: session.customer_details?.name ?? null,
+            });
+          }
         }
         break;
       }

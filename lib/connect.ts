@@ -11,6 +11,7 @@
  */
 import { getStripe } from "./stripe";
 import { getSQL } from "./db";
+import { generateOrderCode } from "./orders";
 import {
   deriveConnectStatus,
   parsePriceToCents,
@@ -81,6 +82,14 @@ async function ensureSchema(): Promise<void> {
   )`;
 
   await sql`CREATE INDEX IF NOT EXISTS idx_store_purchases_store ON store_purchases(store_id)`;
+
+  // Order fulfilment fields (added 2026-12-04): buyer receipt + shipping.
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS order_code TEXT`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS buyer_email TEXT`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS buyer_name TEXT`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipping_address TEXT`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS product_name TEXT`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_store_purchases_order_code ON store_purchases(order_code) WHERE order_code IS NOT NULL`;
 
   schemaReady = true;
 }
@@ -205,6 +214,21 @@ export async function createOnboardingLink(
         : "Couldn't start payment setup. If this keeps happening, the platform may need Stripe Connect enabled.";
     return { ok: false, error: hint, status: 502 };
   }
+}
+
+/** Store contact + display name for receipts and owner notifications. */
+export async function getStoreContact(
+  storeId: string
+): Promise<{ email: string | null; name: string }> {
+  const sql = getSQL();
+  const rows = await sql`
+    SELECT s.store_name, u.email
+    FROM stores s LEFT JOIN users u ON u.id = s.user_id
+    WHERE s.id = ${storeId}
+    LIMIT 1
+  `;
+  const row = rows[0] as { store_name?: string; email?: string | null } | undefined;
+  return { email: row?.email ?? null, name: row?.store_name ?? "A store on the Mall" };
 }
 
 /** Pull fresh flags from Stripe and persist them on the store row. */
@@ -410,10 +434,13 @@ export async function createStoreCheckout(params: {
         ],
         success_url: `${params.origin}/store/${row.user_id}?paid=1`,
         cancel_url: `${params.origin}/store/${row.user_id}?canceled=1`,
+        // Physical goods: the seller needs an address to print a label.
+        shipping_address_collection: { allowed_countries: ["US", "CA"] },
         metadata: {
           kind: "store_purchase",
           store_id: params.storeId,
           product_id: params.productId,
+          product_name: String(row.name),
         },
       },
       { stripeAccount: row.stripe_account_id as string }
@@ -430,19 +457,53 @@ export async function createStoreCheckout(params: {
   }
 }
 
-/** Idempotent purchase record — the seed for the future "Manage Books" tab. */
+/** Idempotent purchase record + buyer-facing order code — the seed for "Manage Books". */
 export async function recordStorePurchase(p: {
   sessionId: string;
   storeId: string;
   productId: string | null;
   amountCents: number;
   currency: string;
-}): Promise<void> {
+  buyerEmail?: string | null;
+  buyerName?: string | null;
+  shippingAddress?: string | null;
+  productName?: string | null;
+}): Promise<{ inserted: boolean; orderCode: string | null }> {
   await ensureSchema();
   const sql = getSQL();
-  await sql`
-    INSERT INTO store_purchases (stripe_session_id, store_id, product_id, amount_cents, currency)
-    VALUES (${p.sessionId}, ${p.storeId}, ${p.productId}, ${p.amountCents}, ${p.currency})
-    ON CONFLICT (stripe_session_id) DO NOTHING
-  `;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateOrderCode();
+    try {
+      const rows = await sql`
+        INSERT INTO store_purchases (
+          stripe_session_id, store_id, product_id, amount_cents, currency,
+          order_code, buyer_email, buyer_name, shipping_address, product_name
+        )
+        VALUES (
+          ${p.sessionId}, ${p.storeId}, ${p.productId}, ${p.amountCents}, ${p.currency},
+          ${code}, ${p.buyerEmail ?? null}, ${p.buyerName ?? null},
+          ${p.shippingAddress ?? null}, ${p.productName ?? null}
+        )
+        ON CONFLICT (stripe_session_id) DO NOTHING
+        RETURNING order_code
+      `;
+      if (rows.length) {
+        return { inserted: true, orderCode: rows[0].order_code as string };
+      }
+      // Session already recorded — return its code (idempotent webhook retries).
+      const existing = await sql`
+        SELECT order_code FROM store_purchases WHERE stripe_session_id = ${p.sessionId} LIMIT 1
+      `;
+      return {
+        inserted: false,
+        orderCode: (existing[0]?.order_code as string) ?? null,
+      };
+    } catch (e) {
+      // Unique order_code collision — regenerate and retry.
+      if ((e as { code?: string }).code === "23505") continue;
+      throw e;
+    }
+  }
+  return { inserted: false, orderCode: null };
 }
