@@ -133,42 +133,32 @@ async function ensureConnectedAccount(store: OwnerStore): Promise<string> {
   // Accounts v2: the legacy `type: "express"` field is gone. Dashboard access,
   // responsibilities and configurations are explicit. Stripe collects fees and
   // losses (Managed Risk) — the store's balance is its own, our fee is $0.
-  const createAccount = (dashboard: "express" | "full") =>
-    stripe.v2.core.accounts.create({
-      contact_email: store.email,
-      display_name: store.store_name,
-      identity: { country: "US" },
-      dashboard,
-      defaults: {
-        responsibilities: {
-          fees_collector: "stripe",
-          losses_collector: "stripe",
-        },
+  //
+  // Dashboard must be `full`: this API version rejects `express` when Stripe
+  // collects losses (account_controller_unsupported_configuration). Express +
+  // platform-collected losses would put chargebacks on the Mall, which is not
+  // the money model — the store is the seller of record.
+  const account = await stripe.v2.core.accounts.create({
+    contact_email: store.email,
+    display_name: store.store_name,
+    identity: { country: "US" },
+    dashboard: "full",
+    defaults: {
+      responsibilities: {
+        fees_collector: "stripe",
+        losses_collector: "stripe",
       },
-      configuration: {
-        merchant: { capabilities: { card_payments: { requested: true } } },
-      },
-      metadata: {
-        mall_store_id: store.id,
-        mall_user_id: store.user_id,
-        store_name: store.store_name,
-      },
-      include: ["configuration.merchant", "requirements"],
-    });
-
-  let account;
-  try {
-    account = await createAccount("express");
-  } catch (e) {
-    // Some API versions reject the Express dashboard when Stripe collects
-    // losses. Fall back to the full dashboard rather than losing the account.
-    const code = (e as { code?: string }).code;
-    if (code === "account_controller_express_dash_without_application_losses_or_fees") {
-      account = await createAccount("full");
-    } else {
-      throw e;
-    }
-  }
+    },
+    configuration: {
+      merchant: { capabilities: { card_payments: { requested: true } } },
+    },
+    metadata: {
+      mall_store_id: store.id,
+      mall_user_id: store.user_id,
+      store_name: store.store_name,
+    },
+    include: ["configuration.merchant", "requirements"],
+  });
 
   const sql = getSQL();
   await sql`UPDATE stores SET stripe_account_id = ${account.id} WHERE id = ${store.id}`;
