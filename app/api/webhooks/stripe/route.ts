@@ -144,7 +144,11 @@ export async function POST(request: NextRequest) {
 
     case "account.updated": {
       // Connect: keep the store row's payment flags in sync with Stripe.
+      // v2 accounts don't expose the v1 boolean flags, so skip those — the
+      // payments page refresh (/api/connect/status?refresh=1) is the source
+      // of truth for v2 and reads the capability statuses directly.
       const account = event.data.object as Stripe.Account;
+      if (typeof account.charges_enabled !== "boolean") break;
       await sql`
         UPDATE stores SET
           charges_enabled = ${!!account.charges_enabled},

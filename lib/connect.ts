@@ -129,20 +129,46 @@ async function ensureConnectedAccount(store: OwnerStore): Promise<string> {
   if (store.stripe_account_id) return store.stripe_account_id;
 
   const stripe = getStripe();
-  const account = await stripe.accounts.create({
-    type: "express",
-    country: "US",
-    email: store.email,
-    capabilities: {
-      card_payments: { requested: true },
-      transfers: { requested: true },
-    },
-    metadata: {
-      mall_store_id: store.id,
-      mall_user_id: store.user_id,
-      store_name: store.store_name,
-    },
-  });
+
+  // Accounts v2: the legacy `type: "express"` field is gone. Dashboard access,
+  // responsibilities and configurations are explicit. Stripe collects fees and
+  // losses (Managed Risk) — the store's balance is its own, our fee is $0.
+  const createAccount = (dashboard: "express" | "full") =>
+    stripe.v2.core.accounts.create({
+      contact_email: store.email,
+      display_name: store.store_name,
+      identity: { country: "US" },
+      dashboard,
+      defaults: {
+        responsibilities: {
+          fees_collector: "stripe",
+          losses_collector: "stripe",
+        },
+      },
+      configuration: {
+        merchant: { capabilities: { card_payments: { requested: true } } },
+      },
+      metadata: {
+        mall_store_id: store.id,
+        mall_user_id: store.user_id,
+        store_name: store.store_name,
+      },
+      include: ["configuration.merchant", "requirements"],
+    });
+
+  let account;
+  try {
+    account = await createAccount("express");
+  } catch (e) {
+    // Some API versions reject the Express dashboard when Stripe collects
+    // losses. Fall back to the full dashboard rather than losing the account.
+    const code = (e as { code?: string }).code;
+    if (code === "account_controller_express_dash_without_application_losses_or_fees") {
+      account = await createAccount("full");
+    } else {
+      throw e;
+    }
+  }
 
   const sql = getSQL();
   await sql`UPDATE stores SET stripe_account_id = ${account.id} WHERE id = ${store.id}`;
@@ -169,21 +195,25 @@ export async function createOnboardingLink(
   try {
     const accountId = await ensureConnectedAccount(store);
     const stripe = getStripe();
-    const link = await stripe.accountLinks.create({
+    const link = await stripe.v2.core.accountLinks.create({
       account: accountId,
-      type: "account_onboarding",
-      refresh_url: `${origin}/store/${userId}/payments?refresh=1`,
-      return_url: `${origin}/store/${userId}/payments?connected=1`,
+      use_case: {
+        type: "account_onboarding",
+        account_onboarding: {
+          refresh_url: `${origin}/store/${userId}/payments?refresh=1`,
+          return_url: `${origin}/store/${userId}/payments?connected=1`,
+        },
+      },
     });
     return { ok: true, url: link.url };
   } catch (e) {
     console.error("Connect onboarding link failed:", e);
-    return {
-      ok: false,
-      error:
-        "Couldn't start payment setup. If this keeps happening, the platform may need Stripe Connect enabled.",
-      status: 502,
-    };
+    const code = (e as { code?: string }).code;
+    const hint =
+      code === "forbidden" || (e as { statusCode?: number }).statusCode === 403
+        ? "Stripe is rejecting the platform key — it needs Accounts v2 write permission."
+        : "Couldn't start payment setup. If this keeps happening, the platform may need Stripe Connect enabled.";
+    return { ok: false, error: hint, status: 502 };
   }
 }
 
@@ -194,11 +224,16 @@ export async function refreshConnectStatus(store: OwnerStore): Promise<ConnectSt
   }
 
   const stripe = getStripe();
-  const account = await stripe.accounts.retrieve(store.stripe_account_id);
+  const account = await stripe.v2.core.accounts.retrieve(store.stripe_account_id, {
+    include: ["configuration.merchant", "requirements"],
+  });
 
-  const charges = !!account.charges_enabled;
-  const payouts = !!account.payouts_enabled;
-  const details = !!account.details_submitted;
+  // v2 account object: capabilities carry status, not booleans.
+  const caps = account.configuration?.merchant?.capabilities;
+  const charges = caps?.card_payments?.status === "active";
+  const payouts = caps?.stripe_balance?.payouts?.status === "active";
+  const deadline = account.requirements?.summary?.minimum_deadline?.status;
+  const details = deadline === undefined || deadline === "eventually_due";
 
   const sql = getSQL();
   await sql`

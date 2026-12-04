@@ -67,36 +67,45 @@ for (const s of stores) {
 
   if (s.stripe_account_id) {
     try {
-      const a = await stripe.accounts.retrieve(s.stripe_account_id);
+      // Accounts v2 is the source of truth; capabilities carry a status.
+      const a = await stripe.v2.core.accounts.retrieve(s.stripe_account_id, {
+        include: ["configuration.merchant", "requirements"],
+      });
+      const caps = (a as any).configuration?.merchant?.capabilities;
+      const charges = caps?.card_payments?.status === "active";
+      const payouts = caps?.stripe_balance?.payouts?.status === "active";
+      const deadline = (a as any).requirements?.summary?.minimum_deadline?.status;
+      const details = deadline === undefined || deadline === "eventually_due";
       console.log(
-        "stripe:   charges", a.charges_enabled,
-        "│ payouts", a.payouts_enabled,
-        "│ details_submitted", a.details_submitted,
-        "│ disabled_reason", a.requirements?.disabled_reason ?? "none"
+        "stripe:   charges", charges,
+        "│ payouts", payouts,
+        "│ details_submitted", details,
+        "│ dashboard", (a as any).dashboard ?? "?",
+        "│ deadline", deadline ?? "none"
       );
-      const caps = Object.entries(a.capabilities ?? {})
-        .map(([k, v]) => `${k}=${v}`)
+      const capsStr = Object.entries(caps ?? {})
+        .map(([k, v]: any) => `${k}=${v?.status ?? (typeof v === "object" ? "?" : v)}`)
         .join(" ");
-      if (caps) console.log("caps:    ", caps);
-      const due = a.requirements?.currently_due ?? [];
-      const past = a.requirements?.past_due ?? [];
-      const pending = a.requirements?.pending_verification ?? [];
-      if (due.length) console.log("NEEDS NOW:", due.join(", "));
-      if (past.length) console.log("PAST DUE: ", past.join(", "));
-      if (pending.length) console.log("pending verification:", pending.join(", "));
+      if (capsStr) console.log("caps:    ", capsStr);
+      const entries = ((a as any).requirements?.entries ?? []) as any[];
+      const due = entries.filter((e) => e.awaiting_action_from === "user");
+      if (due.length) {
+        console.log("NEEDS FROM OWNER:");
+        for (const e of due) console.log("  -", e.description, `(${e.minimum_deadline?.status ?? "?"})`);
+      }
       const mismatch =
-        s.charges_enabled !== a.charges_enabled ||
-        s.payouts_enabled !== a.payouts_enabled ||
-        s.connect_details_submitted !== a.details_submitted;
+        s.charges_enabled !== charges ||
+        s.payouts_enabled !== payouts ||
+        s.connect_details_submitted !== details;
       if (mismatch) {
-        await sql`UPDATE stores SET charges_enabled=${!!a.charges_enabled},
-          payouts_enabled=${!!a.payouts_enabled},
-          connect_details_submitted=${!!a.details_submitted}
+        await sql`UPDATE stores SET charges_enabled=${charges},
+          payouts_enabled=${payouts},
+          connect_details_submitted=${details}
           WHERE id=${s.id}`;
         console.log(">> db flags were stale — synced to Stripe truth");
       }
     } catch (e: any) {
-      console.log("stripe retrieve FAILED:", e?.statusCode ?? "", e?.message ?? e);
+      console.log("stripe retrieve FAILED:", e?.statusCode ?? "", e?.code ?? "", String(e?.message ?? e).slice(0, 160));
     }
   } else {
     console.log("stripe:   no connected account yet (onboarding never started)");
