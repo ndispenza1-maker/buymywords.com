@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe, PRICE_TIERS } from "@/lib/stripe";
 import { LETTY_PRICE_CENTS, grantPaidCredit, recordPurchase } from "@/lib/letty-challenge";
+import { recordStorePurchase } from "@/lib/connect";
 import { getSQL } from "@/lib/db";
 import Stripe from "stripe";
 
@@ -36,6 +37,22 @@ export async function POST(request: NextRequest) {
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object as Stripe.Checkout.Session;
+
+      // Connect store purchase: direct charge on a store's connected account.
+      if (event.account && session.metadata?.kind === "store_purchase" && session.payment_status === "paid") {
+        const storeId = session.metadata.store_id;
+        if (storeId) {
+          await recordStorePurchase({
+            sessionId: session.id,
+            storeId,
+            productId: session.metadata.product_id ?? null,
+            amountCents: session.amount_total ?? 0,
+            currency: session.currency ?? "usd",
+          });
+        }
+        break;
+      }
+
       const userId = session.metadata?.mall_user_id;
       const tier = session.metadata?.tier;
       const subscriptionId = session.subscription as string;
@@ -108,6 +125,19 @@ export async function POST(request: NextRequest) {
       await sql`
         UPDATE users SET subscription_status = 'past_due'
         WHERE stripe_customer_id = ${customerId}
+      `;
+      break;
+    }
+
+    case "account.updated": {
+      // Connect: keep the store row's payment flags in sync with Stripe.
+      const account = event.data.object as Stripe.Account;
+      await sql`
+        UPDATE stores SET
+          charges_enabled = ${!!account.charges_enabled},
+          payouts_enabled = ${!!account.payouts_enabled},
+          connect_details_submitted = ${!!account.details_submitted}
+        WHERE stripe_account_id = ${account.id}
       `;
       break;
     }

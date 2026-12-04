@@ -3,6 +3,8 @@ import { getSQL } from "@/lib/db";
 import NavBar from "@/components/NavBar";
 import { notFound } from "next/navigation";
 import StoreBuilder from "@/components/StoreBuilder";
+import StoreShop, { type ShopProduct } from "@/components/StoreShop";
+import { listProducts, formatCents } from "@/lib/connect";
 
 function toHttpsUrl(value: string | null): string | null {
   if (!value) return null;
@@ -40,6 +42,23 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
   const store = stores[0];
   const isOwner = user?.id === store.user_id;
 
+  // Native shop: visitors only, and only once the store can take payments.
+  let shopProducts: ShopProduct[] = [];
+  if (!isOwner && store.stripe_account_id && store.charges_enabled) {
+    try {
+      const products = await listProducts(store.id as string, true);
+      shopProducts = products.map((p) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description,
+        priceCents: p.price_cents,
+        price: formatCents(p.price_cents),
+      }));
+    } catch (e) {
+      console.error("Store products load failed:", e);
+    }
+  }
+
   return (
     <>
       {isOwner ? (
@@ -63,15 +82,38 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
             chatHistory={store.assistant_chat_history || []}
             ownerName={store.display_name}
           />
+          <a
+            href={`/store/${store.user_id}/payments`}
+            style={{
+              position: "fixed",
+              left: 20,
+              bottom: 20,
+              zIndex: 80,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 999,
+              textDecoration: "none",
+              fontSize: 14,
+              fontWeight: 700,
+              background: "var(--bg-card)",
+              border: "1px solid var(--border)",
+              color: "var(--text)",
+              boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+            }}
+          >
+            💳 Get Paid
+          </a>
         </>
       ) : (
-        <StoreVisitorView store={store} />
+        <StoreVisitorView store={store} products={shopProducts} />
       )}
     </>
   );
 }
 
-function StoreVisitorView({ store }: { store: Record<string, unknown> }) {
+function StoreVisitorView({ store, products }: { store: Record<string, unknown>; products: ShopProduct[] }) {
   const storeName = store.store_name as string;
   const storeDescription = store.store_description as string | null;
   const storeType = store.store_type as string;
@@ -109,6 +151,9 @@ function StoreVisitorView({ store }: { store: Record<string, unknown> }) {
           className="w-full h-full border-none"
           title={storeName}
         />
+        {products.length > 0 && (
+          <StoreShop storeId={store.id as string} storeName={storeName} products={products} />
+        )}
       </main>
     );
   }
@@ -177,6 +222,9 @@ function StoreVisitorView({ store }: { store: Record<string, unknown> }) {
           )}
         </div>
       </div>
+      {products.length > 0 && (
+        <StoreShop storeId={store.id as string} storeName={storeName} products={products} />
+      )}
     </main>
   );
 }
