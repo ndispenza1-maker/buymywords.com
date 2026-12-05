@@ -7,7 +7,7 @@ export default function PrivacyContent() {
         Privacy Policy
       </h1>
       <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>
-        Last updated: November 2, 2026
+        Last updated: December 5, 2026
       </p>
 
       <div className="space-y-8 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
@@ -45,6 +45,13 @@ export default function PrivacyContent() {
             <li><strong style={{ color: "var(--text)" }}>Browser information:</strong> User-Agent string, used for bot detection</li>
             <li><strong style={{ color: "var(--text)" }}>Cookies:</strong> we use a single HTTP-only authentication cookie to keep you logged in. We do not use advertising cookies, tracking pixels, or third-party analytics cookies.</li>
           </ul>
+          <h3 className="font-semibold mt-5 mb-2" style={{ color: "var(--text)" }}>
+            Order Information (Store Purchases)
+          </h3>
+          <ul className="list-disc pl-6 space-y-2">
+            <li><strong style={{ color: "var(--text)" }}>What we collect:</strong> when you buy from a store, checkout collects your name, email address, shipping address, the item purchased, and the amount paid. Card details are entered on Stripe&apos;s checkout and are never seen or stored by us.</li>
+            <li><strong style={{ color: "var(--text)" }}>Who receives it:</strong> the Store Owner you bought from is the seller and receives the order details to fulfil your order. We process the information on the Store Owner&apos;s behalf.</li>
+          </ul>
         </section>
 
         <section>
@@ -55,6 +62,7 @@ export default function PrivacyContent() {
             <li>To create and manage your account</li>
             <li>To display your profile, posts, and store to other users</li>
             <li>To process subscription payments through Stripe</li>
+            <li>To run store checkout, email order receipts and order codes on the Store Owner&apos;s behalf, and provide Order and Books tools to Store Owners</li>
             <li>To send notifications about activity on your account (likes, comments, follows, messages)</li>
             <li>To enforce our Terms of Service and protect against spam, abuse, and unauthorized access</li>
             <li>To improve the platform</li>
@@ -70,7 +78,9 @@ export default function PrivacyContent() {
           </h2>
           <p className="mb-3">We share your information only with the following third-party services, strictly to operate the platform:</p>
           <ul className="list-disc pl-6 space-y-2">
-            <li><strong style={{ color: "var(--text)" }}>Stripe</strong> — payment processing. Stripe receives your email and payment details to process subscriptions. See <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Stripe&apos;s Privacy Policy</a>.</li>
+            <li><strong style={{ color: "var(--text)" }}>Stripe</strong> — payments. Stripe processes Mall subscriptions on our account, and processes store checkout and payouts on each Store Owner&apos;s own connected account. Stripe receives your email and payment details to do that. See <a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Stripe&apos;s Privacy Policy</a>.</li>
+            <li><strong style={{ color: "var(--text)" }}>Resend</strong> — email delivery. We use Resend to send order receipts, order codes, and platform emails. See <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Resend&apos;s Privacy Policy</a>.</li>
+            <li><strong style={{ color: "var(--text)" }}>Store Owners</strong> — when you buy from a store, that Store Owner receives your order details as the seller, so it can fulfil your order. Its own privacy notice governs what it does with them.</li>
             <li><strong style={{ color: "var(--text)" }}>Cloudinary</strong> — image hosting. Avatar photos you upload are stored on Cloudinary. See <a href="https://cloudinary.com/privacy" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Cloudinary&apos;s Privacy Policy</a>.</li>
             <li><strong style={{ color: "var(--text)" }}>Neon</strong> — database hosting. Your account data is stored in a Neon-hosted PostgreSQL database. See <a href="https://neon.tech/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Neon&apos;s Privacy Policy</a>.</li>
             <li><strong style={{ color: "var(--text)" }}>Vercel</strong> — website hosting. Vercel serves the platform and may process server logs. See <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent)" }}>Vercel&apos;s Privacy Policy</a>.</li>
@@ -101,6 +111,7 @@ export default function PrivacyContent() {
             <li>Your account data is retained for as long as your account is active.</li>
             <li>If you delete your account, we will delete your personal data within 30 days, except where we are required by law to retain it (e.g., billing records).</li>
             <li>Posts, comments, and messages you&apos;ve sent may remain visible to other users even after account deletion, but will be disassociated from your identity.</li>
+            <li>Order records (name, email, shipping address, item, amount) are kept for bookkeeping, tax, and dispute purposes, and Store Owners can export them at any time.</li>
             <li>Stripe retains payment records independently per their own retention policy.</li>
           </ul>
         </section>
@@ -135,6 +146,11 @@ export default function PrivacyContent() {
             <li>The right to opt out of the sale of personal information — <strong style={{ color: "var(--text)" }}>we do not sell personal information</strong></li>
             <li>The right to non-discrimination for exercising your privacy rights</li>
           </ul>
+          <p className="mt-3">
+            Where we handle order information for a Store Owner, we act as a service provider to
+            that Store Owner and process the information only to provide the checkout, receipt, and
+            order tools described in this policy.
+          </p>
         </section>
 
         <section>
@@ -162,13 +178,19 @@ export default function PrivacyContent() {
 
         <section>
           <h2 className="text-lg font-semibold mb-3" style={{ color: "var(--text)" }}>
-            11. Third-Party Stores
+            11. Buying From a Store
           </h2>
           <p>
-            Store Owners on The Mall operate independently. When you visit a store or make a purchase
-            from a Store Owner, you may be interacting with their own payment processors, websites,
-            and services. <strong style={{ color: "var(--text)" }}>Each Store Owner may have their own privacy practices.
-            The Mall is not responsible for the privacy practices of individual Store Owners.</strong>
+            Store Owners operate independently and are the sellers of record for their own sales.
+            Checkout runs on the Store Owner&apos;s own Stripe account, so the Store Owner — not The
+            Mall — receives your payment and your order details. The Store Owner is responsible for
+            fulfilling your order, issuing refunds, and handling disputes, and its own privacy
+            notice governs how it uses your information.
+          </p>
+          <p className="mt-3">
+            The Mall processes your order information only to run checkout, email your receipt and
+            order code on the store&apos;s behalf, and show the order to the store. If you have a
+            question about an order, contact the store using the reply address on your receipt.
           </p>
         </section>
 

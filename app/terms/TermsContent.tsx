@@ -7,7 +7,7 @@ export default function TermsContent() {
         Terms of Service
       </h1>
       <p className="text-sm mb-8" style={{ color: "var(--text-muted)" }}>
-        Last updated: December 2, 2026
+        Last updated: December 5, 2026
       </p>
 
       <div className="space-y-8 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
@@ -19,7 +19,9 @@ export default function TermsContent() {
             The Mall of Projects (&quot;The Mall,&quot; &quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) is operated by{" "}
             <strong style={{ color: "var(--text)" }}>LFH Productions LLC</strong>, doing business as
             The Mall of Projects. The Mall is a social platform that provides storefront space and
-            community features for creators, builders, and entrepreneurs.
+            community features for creators, builders, and entrepreneurs. It is a software
+            platform: it licenses space and provides tools. It does not sell the products or
+            services listed in any store.
           </p>
         </section>
 
@@ -47,7 +49,8 @@ export default function TermsContent() {
             </li>
             <li>
               <strong style={{ color: "var(--text)" }}>Stores</strong> — individual storefronts
-              leased by Store Owners. Each store is independently operated by its owner.
+              leased by Store Owners. Each store is independently operated by its owner, who is
+              the seller of record for everything sold there.
             </li>
           </ul>
         </section>
@@ -78,6 +81,18 @@ export default function TermsContent() {
             <li><strong style={{ color: "var(--text)" }}>Shopper — Mall+:</strong> $9.99/month. Unlocks commenting, messaging, following, and full shared-space access.</li>
             <li><strong style={{ color: "var(--text)" }}>Store Owner:</strong> $19.99/month, $99.99/6 months, or $149.99/year. Includes a store page and an AI-powered building assistant. Connect an existing project or start fresh — same price.</li>
           </ul>
+
+          <h3 className="font-semibold mb-2" style={{ color: "var(--text)" }}>Two Kinds of Payments</h3>
+          <p className="mb-3">
+            <strong style={{ color: "var(--text)" }}>Mall subscriptions</strong> are charged by The
+            Mall through Stripe on the Mall&apos;s own account. That is the only money The Mall
+            collects from you.
+          </p>
+          <p className="mb-4">
+            <strong style={{ color: "var(--text)" }}>Store sales</strong> are different. They are
+            charged directly to the Store Owner&apos;s own Stripe account and never pass through The
+            Mall. See Section 6.
+          </p>
 
           <h3 className="font-semibold mb-2" style={{ color: "var(--text)" }}>Auto-Renewal</h3>
           <p className="mb-4">
@@ -112,29 +127,48 @@ export default function TermsContent() {
 
         <section>
           <h2 className="text-lg font-semibold mb-3" style={{ color: "var(--text)" }}>
-            6. Store Leases &amp; Store Owner Responsibilities
+            6. Store Leases, Sales &amp; Store Owner Responsibilities
           </h2>
           <p className="mb-3">
             Store Owners pay a recurring subscription (&quot;lease&quot;) to operate a storefront on
-            The Mall.
+            The Mall. The lease buys software and space. It is not a share of your sales.
           </p>
           <p className="mb-3">
             <strong style={{ color: "var(--text)" }}>
-              The Mall does not process, manage, or take any portion of transactions that occur
-              within your store.
+              Each Store Owner is the seller of record for its own sales.
             </strong>{" "}
-            Store Owners connect their own payment processors and are solely responsible for their
-            own sales, refunds, taxes, and compliance.
+            The Mall provides optional checkout software powered by Stripe Connect. When a shopper
+            buys from a store, the payment is charged directly to that Store Owner&apos;s own Stripe
+            account. The Mall does not receive, hold, or control sale proceeds, does not take a
+            percentage of any sale, and is not the merchant of record.
           </p>
           <p className="mb-3">As a Store Owner, you are responsible for:</p>
           <ul className="list-disc pl-6 space-y-2">
             <li>All products, services, and content listed in your store</li>
-            <li>Your own payment processing, refunds, and customer disputes</li>
+            <li>Completing Stripe onboarding and complying with the Stripe Connected Account Agreement</li>
+            <li>Fulfilment, shipping, returns, refunds, chargebacks, and customer service for your sales</li>
+            <li>Determining, collecting, and remitting sales, use, and other taxes on your sales</li>
             <li>Compliance with all applicable laws, regulations, and tax obligations</li>
             <li>Any AI or LLM tools you connect to build or operate your store</li>
             <li>Ensuring your store does not contain illegal, fraudulent, harmful, or infringing content</li>
             <li>Maintaining accurate and non-deceptive product or service descriptions</li>
           </ul>
+          <h3 className="font-semibold mt-6 mb-2" style={{ color: "var(--text)" }}>
+            Store Customer Data
+          </h3>
+          <p className="mb-3">
+            When someone buys from your store, checkout collects their name, email address, and
+            shipping address. That information belongs to your customer relationship: you are
+            responsible for it, and you must have a lawful basis to collect and use it and provide
+            your own privacy notice where required.
+          </p>
+          <p>
+            The Mall processes that order information only to run checkout, send the buyer a receipt
+            and order code on your behalf, and show the order in your Orders and Books tools. We do
+            not sell it and do not use it for advertising or any purpose unrelated to operating your
+            store. You can export it at any time; after your store closes it is deleted on the
+            schedule in our Privacy Policy, except where the law requires us to keep it.
+          </p>
         </section>
 
         <section>
@@ -145,7 +179,9 @@ export default function TermsContent() {
             <strong>
               THE MALL IS A PLATFORM, NOT A PARTY TO ANY TRANSACTION BETWEEN STORE OWNERS AND
               THEIR CUSTOMERS.
-            </strong>
+            </strong>{" "}
+            The Mall is not the merchant of record for any store sale, and a purchase from a store
+            is not a purchase from The Mall.
           </p>
           <p className="mb-3">
             We do not control, endorse, or guarantee the quality, safety, legality, or accuracy of
@@ -179,6 +215,7 @@ export default function TermsContent() {
             <li>Scraping, crawling, or automated data collection without authorization</li>
             <li>Posting content that infringes on intellectual property rights</li>
             <li>Using The Mall to facilitate money laundering or fraud</li>
+            <li>Using store checkout to sell goods or services that Stripe or the card networks prohibit</li>
             <li>Collecting money from others and holding it on their behalf without authorization</li>
           </ul>
 
