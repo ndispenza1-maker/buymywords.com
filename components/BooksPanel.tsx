@@ -115,7 +115,7 @@ export default function BooksPanel({ storeUserId, storePath }: BooksPanelProps) 
   ];
 
   return (
-    <main className="max-w-3xl mx-auto px-6 py-8">
+    <main className="max-w-3xl mx-auto px-6 pt-20 pb-8">
       <div className="mb-6">
         <div className="flex items-center gap-2 flex-wrap">
           <a

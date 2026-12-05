@@ -148,7 +148,7 @@ export default function ConnectPanel({ storeId, storeName, storePath }: ConnectP
 
   if (loading) {
     return (
-      <main className="max-w-2xl mx-auto px-6 py-10">
+      <main className="max-w-2xl mx-auto px-6 pt-20 pb-10">
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           Loading your payments…
         </p>
@@ -157,7 +157,7 @@ export default function ConnectPanel({ storeId, storeName, storePath }: ConnectP
   }
 
   return (
-    <main className="max-w-2xl mx-auto px-6 py-8">
+    <main className="max-w-2xl mx-auto px-6 pt-20 pb-8">
       <div className="mb-6">
         <div className="flex items-center gap-2 flex-wrap">
           <a

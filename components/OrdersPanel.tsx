@@ -147,7 +147,7 @@ export default function OrdersPanel({ storeUserId, storePath }: OrdersPanelProps
 
   if (loading) {
     return (
-      <main className="max-w-3xl mx-auto px-6 py-10">
+      <main className="max-w-3xl mx-auto px-6 pt-20 pb-10">
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
           Loading your orders…
         </p>
@@ -156,7 +156,7 @@ export default function OrdersPanel({ storeUserId, storePath }: OrdersPanelProps
   }
 
   return (
-    <main className="max-w-3xl mx-auto px-6 py-8">
+    <main className="max-w-3xl mx-auto px-6 pt-20 pb-8">
       <div className="mb-6">
         <a
           href={storePath}
