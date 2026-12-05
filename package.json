@@ -10,15 +10,18 @@
     "test:letty": "node --experimental-strip-types scripts/test-letty-challenge.mts",
     "test:connect": "node --experimental-strip-types scripts/test-connect.mts",
     "test:orders": "node --experimental-strip-types scripts/test-orders.mts",
-    "connect:doctor": "node --experimental-strip-types scripts/connect-doctor.mts"
+    "connect:doctor": "node --experimental-strip-types scripts/connect-doctor.mts",
+    "test:books": "node --experimental-strip-types scripts/test-books.mts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
     "@tailwindcss/postcss": "^4.3.3",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
+    "exceljs": "^4.4.0",
     "jsonwebtoken": "^9.0.3",
     "next": "16.4.3",
+    "pdf-lib": "^1.17.1",
     "postcss": "^8.5.32",
     "react": "19.3.0",
     "react-dom": "19.3.0",

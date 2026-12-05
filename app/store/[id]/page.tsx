@@ -95,6 +95,25 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
             }}
           >
             <a
+              href={`/store/${store.user_id}/books`}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 16px",
+                borderRadius: 999,
+                textDecoration: "none",
+                fontSize: 14,
+                fontWeight: 700,
+                background: "var(--bg-card)",
+                border: "1px solid var(--border)",
+                color: "var(--text)",
+                boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+              }}
+            >
+              📚 Books
+            </a>
+            <a
               href={`/store/${store.user_id}/orders`}
               style={{
                 display: "flex",

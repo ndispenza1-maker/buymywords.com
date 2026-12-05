@@ -569,6 +569,61 @@ export async function getStoreOrdersByCodes(
   return rows as StoreOrder[];
 }
 
+/**
+ * Books: every order whose ET-day falls inside the period. `created_at` is a
+ * naive UTC timestamp, so compare against the ISO instant converted back to
+ * naive UTC — `timestamptz AT TIME ZONE 'UTC'` does exactly that.
+ */
+export async function listStoreOrdersForPeriod(
+  storeId: string,
+  fromIso: string | null,
+  toIso: string | null,
+  limit = 20000
+): Promise<StoreOrder[]> {
+  await ensureSchema();
+  const sql = getSQL();
+  const cap = Math.min(Math.max(1, limit), 50000);
+
+  const rows =
+    fromIso && toIso
+      ? await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId}
+            AND created_at >= (${fromIso}::timestamptz AT TIME ZONE 'UTC')
+            AND created_at <  (${toIso}::timestamptz AT TIME ZONE 'UTC')
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT ${cap}
+        `
+      : fromIso
+      ? await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId}
+            AND created_at >= (${fromIso}::timestamptz AT TIME ZONE 'UTC')
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT ${cap}
+        `
+      : toIso
+      ? await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId}
+            AND created_at < (${toIso}::timestamptz AT TIME ZONE 'UTC')
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT ${cap}
+        `
+      : await sql`
+          SELECT ${sql.unsafe(ORDER_COLUMNS)}
+          FROM store_purchases
+          WHERE store_id = ${storeId}
+          ORDER BY created_at DESC NULLS LAST
+          LIMIT ${cap}
+        `;
+
+  return rows as StoreOrder[];
+}
+
 /** Mark shipped (or undo). Returns the new shipped_at, or null if not found. */
 export async function setOrderShipped(
   storeId: string,
