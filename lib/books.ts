@@ -3,6 +3,7 @@ import {
   primaryCurrency,
   productBreakdown,
   monthlyBreakdown,
+  sourceBreakdown,
   summarizeBooks,
   type BooksOrder,
   type ResolvedPeriod,
@@ -20,6 +21,7 @@ export function toBooksOrder(o: StoreOrder): BooksOrder {
     currency: o.currency || "usd",
     createdAt: o.created_at,
     shippedAt: o.shipped_at,
+    source: o.source === "external_link" ? "external_link" : "mall_checkout",
   };
 }
 
@@ -44,5 +46,6 @@ export function buildBooksMeta(
     },
     products: productBreakdown(orders, currency),
     months: monthlyBreakdown(orders, undefined, currency),
+    sources: sourceBreakdown(orders, currency),
   };
 }

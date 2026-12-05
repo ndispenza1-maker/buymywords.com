@@ -14,6 +14,7 @@ type Order = {
   currency: string;
   createdAt: string | null;
   shippedAt: string | null;
+  source: "mall_checkout" | "external_link";
 };
 
 interface OrdersPanelProps {
@@ -321,6 +322,14 @@ export default function OrdersPanel({ storeUserId, storePath }: OrdersPanelProps
                         >
                           {shipped ? `Shipped ${shortDate(o.shippedAt)}` : "To ship"}
                         </span>
+                        {o.source === "external_link" && (
+                          <span
+                            className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
+                            style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text-muted)" }}
+                          >
+                            External link
+                          </span>
+                        )}
                       </div>
                       <span className="text-sm font-bold" style={{ color: "var(--text)" }}>
                         {o.amount}

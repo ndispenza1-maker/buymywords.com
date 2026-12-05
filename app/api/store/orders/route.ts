@@ -39,6 +39,7 @@ export async function GET(req: NextRequest) {
         currency: o.currency,
         createdAt: o.created_at,
         shippedAt: o.shipped_at,
+        source: o.source === "external_link" ? "external_link" : "mall_checkout",
       })),
     });
   } catch (e) {

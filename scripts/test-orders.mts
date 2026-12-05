@@ -12,6 +12,7 @@ import {
   matchesShipFilter,
   summarizeOrders,
   sortOrdersNewestFirst,
+  classifyCheckoutSession,
   ORDER_CODE_ALPHABET,
   ORDER_CODE_LENGTH,
 } from "../lib/order-rules.ts";
@@ -118,6 +119,48 @@ eq(
   "summary empty",
   summarizeOrders([]),
   { count: 0, toShip: 0, shipped: 0, revenueCents: 0, toShipCents: 0 }
+);
+
+/* ── connect session classification (the byo-links bridge) ── */
+eq(
+  "tagged paid one-time on connected account",
+  classifyCheckoutSession({ hasConnectedAccount: true, metadataKind: "store_purchase", mode: "payment", paymentStatus: "paid" }),
+  "mall_checkout"
+);
+eq(
+  "untagged paid one-time on connected account",
+  classifyCheckoutSession({ hasConnectedAccount: true, metadataKind: null, mode: "payment", paymentStatus: "paid" }),
+  "external_link"
+);
+eq(
+  "untagged with other metadata kind",
+  classifyCheckoutSession({ hasConnectedAccount: true, metadataKind: "letty_credit", mode: "payment", paymentStatus: "paid" }),
+  "external_link"
+);
+eq(
+  "platform account (no event.account)",
+  classifyCheckoutSession({ hasConnectedAccount: false, metadataKind: "store_purchase", mode: "payment", paymentStatus: "paid" }),
+  null
+);
+eq(
+  "unpaid session",
+  classifyCheckoutSession({ hasConnectedAccount: true, mode: "payment", paymentStatus: "unpaid" }),
+  null
+);
+eq(
+  "subscription mode skipped",
+  classifyCheckoutSession({ hasConnectedAccount: true, mode: "subscription", paymentStatus: "paid" }),
+  null
+);
+eq(
+  "missing mode treated as one-time",
+  classifyCheckoutSession({ hasConnectedAccount: true, metadataKind: null, paymentStatus: "paid" }),
+  "external_link"
+);
+eq(
+  "missing payment status",
+  classifyCheckoutSession({ hasConnectedAccount: true, mode: "payment" }),
+  null
 );
 
 /* ── sort ── */

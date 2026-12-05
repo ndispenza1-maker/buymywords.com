@@ -9,6 +9,7 @@ type BooksData = {
   summary: { orders: number; grossCents: number; averageCents: number; toShip: number; shipped: number };
   products: { name: string; units: number; grossCents: number; share: number }[];
   months: { key: string; label: string; orders: number; grossCents: number }[];
+  sources: { source: "mall_checkout" | "external_link"; orders: number; grossCents: number }[];
   multiCurrency: boolean;
 };
 
@@ -233,6 +234,36 @@ export default function BooksPanel({ storeUserId, storePath }: BooksPanelProps) 
               exports keep every currency.
             </p>
           )}
+
+          {/* Where the numbers come from */}
+          <div className="p-4 mb-5" style={cardStyle}>
+            <p className="text-sm font-bold mb-2" style={{ color: "var(--text)" }}>
+              Recorded from
+            </p>
+            {(data.sources || []).map((s) => (
+              <div
+                key={s.source}
+                className="flex items-baseline justify-between gap-3 py-1.5"
+                style={{ borderTop: "1px solid var(--border)" }}
+              >
+                <p className="text-sm" style={{ color: "var(--text)" }}>
+                  {s.source === "external_link" ? "External Stripe links" : "Mall checkout"}
+                </p>
+                <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                  {s.orders} order{s.orders === 1 ? "" : "s"}
+                  <span className="font-semibold" style={{ color: "var(--text)" }}>
+                    {" · "}
+                    {money(s.grossCents, currency)}
+                  </span>
+                </p>
+              </div>
+            ))}
+            <p className="text-[11px] mt-2" style={{ color: "var(--text-muted)" }}>
+              External links are tracked when your Stripe account is connected to the Mall — we read
+              the sale from Stripe, not from the link itself. Sales taken on a different Stripe account
+              can&apos;t be seen here.
+            </p>
+          </div>
 
           {/* Exports */}
           <div className="p-4 mb-5" style={cardStyle}>

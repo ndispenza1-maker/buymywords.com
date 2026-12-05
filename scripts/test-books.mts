@@ -10,6 +10,7 @@ import {
   summarizeBooks,
   primaryCurrency,
   productBreakdown,
+  sourceBreakdown,
   monthlyBreakdown,
   csvEscape,
   sanitizeCsvCell,
@@ -193,11 +194,26 @@ ok("tab escaped", sanitizeCsvCell("\tx").startsWith("'\t"));
 ok("normal not escaped", sanitizeCsvCell("Charm") === "Charm");
 eq("buildCsv line endings", buildCsv([["a", "b"]]), "a,b\r\n");
 
+/* ── source split ── */
+const sourced: BooksOrder[] = [
+  { ...orders[0], source: "mall_checkout" },
+  { ...orders[1], source: "external_link" },
+  { ...orders[1], orderCode: "EEEEEE", source: undefined },
+];
+const split = sourceBreakdown(sourced);
+eq("source split counts", split.map((s) => s.orders), [2, 1]);
+eq("source split gross", split.map((s) => s.grossCents), [1998, 999]);
+eq("source split order", split.map((s) => s.source), ["mall_checkout", "external_link"]);
+eq("empty split keeps both lines", sourceBreakdown([]).map((s) => s.orders), [0, 0]);
+eq("split currency filter", sourceBreakdown(sourced, "eur").map((s) => s.orders), [0, 0]);
+const externalCsv = buildOrdersCsv([{ ...orders[0], source: "external_link" }]);
+ok("csv labels external", externalCsv.includes(",External link"));
+
 /* ── export shapes ── */
 const csv = buildOrdersCsv(december);
 const csvLines = csv.trim().split("\r\n");
-eq("orders csv header", csvLines[0], "Order Code,Date,Time,Product,Buyer,Buyer Email,Ship To,Amount,Currency,Status");
-eq("orders csv first row", csvLines[1], "AAAAAA,2026-12-02,10:00,Charm,A,a@x.com,1 A St,9.99,USD,To ship");
+eq("orders csv header", csvLines[0], "Order Code,Date,Time,Product,Buyer,Buyer Email,Ship To,Amount,Currency,Status,Source");
+eq("orders csv first row", csvLines[1], "AAAAAA,2026-12-02,10:00,Charm,A,a@x.com,1 A St,9.99,USD,To ship,Mall checkout");
 ok("orders csv shipped status", csv.includes("Shipped 2026-12-04"));
 
 eq(

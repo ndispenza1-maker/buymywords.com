@@ -10,6 +10,7 @@ import {
   type MonthLine,
   type ProductLine,
   type ResolvedPeriod,
+  type SourceLine,
 } from "./books-rules";
 
 export interface BooksReportMeta {
@@ -25,6 +26,7 @@ export interface BooksReportMeta {
   currency: string;
   products: ProductLine[];
   months: MonthLine[];
+  sources: SourceLine[];
 }
 
 function money(cents: number, currency: string): string {
@@ -71,6 +73,8 @@ export async function buildBooksXlsx(
     ["", ""],
     ["Gross sales", meta.summary.grossCents / 100, moneyFmt],
     ["Orders", meta.summary.orders],
+    ["Mall checkout orders", meta.sources.find((s) => s.source === "mall_checkout")?.orders ?? 0],
+    ["External link orders", meta.sources.find((s) => s.source === "external_link")?.orders ?? 0],
     ["Average order", meta.summary.averageCents / 100, moneyFmt],
     ["To ship", meta.summary.toShip],
     ["Shipped", meta.summary.shipped],
@@ -104,11 +108,12 @@ export async function buildBooksXlsx(
     { header: "Amount", key: "amount", width: 12 },
     { header: "Currency", key: "currency", width: 9 },
     { header: "Status", key: "status", width: 16 },
+    { header: "Source", key: "source", width: 16 },
   ];
   o.getRow(1).font = headFont;
   o.getRow(1).fill = headFill;
   o.views = [{ state: "frozen", ySplit: 1 }];
-  o.autoFilter = { from: "A1", to: "J1" };
+  o.autoFilter = { from: "A1", to: "K1" };
 
   for (const order of orders) {
     const created = order.createdAt ? new Date(order.createdAt) : null;
@@ -132,6 +137,7 @@ export async function buildBooksXlsx(
       amount: order.amountCents / 100,
       currency: (order.currency || "usd").toUpperCase(),
       status: order.shippedAt ? `Shipped ${isoDateEt(order.shippedAt)}` : "To ship",
+      source: order.source === "external_link" ? "External link" : "Mall checkout",
     });
     row.getCell("amount").numFmt = moneyFmt;
     row.alignment = { vertical: "top", wrapText: false };
@@ -365,7 +371,8 @@ export async function buildStatementPdf(
       drawOrderHeader();
     }
     page.drawText(isoDateEt(o.createdAt), { x: orderCols.date, y, size: 8.5, font: regular, color: INK });
-    page.drawText(toWinAnsi(o.orderCode || "—"), { x: orderCols.code, y, size: 8.5, font: regular, color: INK });
+    const codeLabel = `${toWinAnsi(o.orderCode || "—")}${o.source === "external_link" ? "*" : ""}`;
+    page.drawText(codeLabel, { x: orderCols.code, y, size: 8.5, font: regular, color: INK });
     page.drawText(clip(o.productName || "Order", regular, 8.5, 150), { x: orderCols.item, y, size: 8.5, font: regular, color: INK });
     page.drawText(clip(o.buyerName || o.buyerEmail || "—", regular, 8.5, 150), { x: orderCols.buyer, y, size: 8.5, font: regular, color: MUTED });
     const amt = money(o.amountCents, o.currency);
@@ -384,12 +391,16 @@ export async function buildStatementPdf(
   pages.forEach((pg, index) => {
     pg.drawText(
       "Amounts are gross sales. Stripe fees and refunds appear in your Stripe dashboard.",
-      { x: MARGIN, y: 30, size: 7, font: regular, color: MUTED }
+      { x: MARGIN, y: 36, size: 7, font: regular, color: MUTED }
+    );
+    pg.drawText(
+      "* Sale completed on the store's own Stripe checkout (Payment Link), recorded via the connected account.",
+      { x: MARGIN, y: 24, size: 7, font: regular, color: MUTED }
     );
     const label = `Page ${index + 1} of ${total}`;
     pg.drawText(label, {
       x: PAGE_W - MARGIN - regular.widthOfTextAtSize(label, 7),
-      y: 30,
+      y: 24,
       size: 7,
       font: regular,
       color: MUTED,

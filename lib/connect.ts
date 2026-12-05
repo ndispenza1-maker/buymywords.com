@@ -45,6 +45,7 @@ export interface StoreOrder {
   currency: string;
   created_at: string;
   shipped_at: string | null;
+  source: string;
 }
 
 export interface StoreProduct {
@@ -103,6 +104,7 @@ async function ensureSchema(): Promise<void> {
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipping_address TEXT`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS product_name TEXT`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipped_at TIMESTAMP`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'mall_checkout'`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_store_purchases_order_code ON store_purchases(order_code) WHERE order_code IS NOT NULL`;
   await sql`CREATE INDEX IF NOT EXISTS idx_store_purchases_store_created ON store_purchases(store_id, created_at DESC)`;
 
@@ -511,7 +513,7 @@ export async function createStoreCheckout(params: {
 
 const ORDER_COLUMNS = `
   stripe_session_id, order_code, product_name, buyer_email, buyer_name,
-  shipping_address, amount_cents, currency, created_at, shipped_at
+  shipping_address, amount_cents, currency, created_at, shipped_at, source
 `;
 
 /** Owner's orders, newest first. `filter` defaults to everything. */
@@ -647,6 +649,45 @@ export async function setOrderShipped(
   return { ok: true, shippedAt: (rows[0].shipped_at as string) ?? null };
 }
 
+/** Store that owns a connected account — used to attribute untagged sessions. */
+export async function getStoreByStripeAccountId(
+  accountId: string
+): Promise<{ id: string; store_name: string; user_id: string } | null> {
+  await ensureSchema();
+  const sql = getSQL();
+  const rows = await sql`
+    SELECT id, store_name, user_id FROM stores WHERE stripe_account_id = ${accountId} LIMIT 1
+  `;
+  return (rows[0] as { id: string; store_name: string; user_id: string }) || null;
+}
+
+/**
+ * Product names for a session we did not create (the store's own Payment
+ * Links). Best-effort: a failed lookup must never block recording the sale.
+ */
+export async function describeCheckoutSessionItems(
+  sessionId: string,
+  accountId: string
+): Promise<string | null> {
+  try {
+    const stripe = getStripe();
+    const items = await stripe.checkout.sessions.listLineItems(
+      sessionId,
+      { limit: 20 },
+      { stripeAccount: accountId }
+    );
+    const names = items.data.map((item) => {
+      const name = item.description || "Item";
+      return item.quantity && item.quantity > 1 ? `${name} × ${item.quantity}` : name;
+    });
+    if (!names.length) return null;
+    return names.length === 1 ? names[0] : `${names[0]} + ${names.length - 1} more`;
+  } catch (e) {
+    console.error("Couldn't read line items for external session:", e);
+    return null;
+  }
+}
+
 /** Idempotent purchase record + buyer-facing order code — the seed for "Manage Books". */
 export async function recordStorePurchase(p: {
   sessionId: string;
@@ -658,6 +699,7 @@ export async function recordStorePurchase(p: {
   buyerName?: string | null;
   shippingAddress?: string | null;
   productName?: string | null;
+  source?: "mall_checkout" | "external_link";
 }): Promise<{ inserted: boolean; orderCode: string | null }> {
   await ensureSchema();
   const sql = getSQL();
@@ -668,12 +710,13 @@ export async function recordStorePurchase(p: {
       const rows = await sql`
         INSERT INTO store_purchases (
           stripe_session_id, store_id, product_id, amount_cents, currency,
-          order_code, buyer_email, buyer_name, shipping_address, product_name
+          order_code, buyer_email, buyer_name, shipping_address, product_name, source
         )
         VALUES (
           ${p.sessionId}, ${p.storeId}, ${p.productId}, ${p.amountCents}, ${p.currency},
           ${code}, ${p.buyerEmail ?? null}, ${p.buyerName ?? null},
-          ${p.shippingAddress ?? null}, ${p.productName ?? null}
+          ${p.shippingAddress ?? null}, ${p.productName ?? null},
+          ${p.source ?? "mall_checkout"}
         )
         ON CONFLICT (stripe_session_id) DO NOTHING
         RETURNING order_code

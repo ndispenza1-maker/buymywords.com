@@ -10,6 +10,29 @@ const ORDER_CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 
 export type ShipFilter = "to_ship" | "shipped" | "all";
 
+/** Where a recorded sale came from. */
+export type PurchaseSource = "mall_checkout" | "external_link";
+
+/**
+ * Decide whether a Connect checkout event becomes an order, and how to label
+ * it. Tagged sessions are ours; anything else paid on a connected account is
+ * the store's own Stripe checkout (Payment Links, their own site) — record it
+ * too, or the books silently undercount.
+ */
+export function classifyCheckoutSession(opts: {
+  hasConnectedAccount: boolean;
+  metadataKind?: string | null;
+  mode?: string | null;
+  paymentStatus?: string | null;
+}): PurchaseSource | null {
+  if (!opts.hasConnectedAccount) return null;
+  if (opts.paymentStatus !== "paid") return null;
+  // Subscriptions are recurring revenue with their own lifecycle; one row per
+  // checkout session would be wrong. Only one-time payments become orders.
+  if (opts.mode && opts.mode !== "payment") return null;
+  return opts.metadataKind === "store_purchase" ? "mall_checkout" : "external_link";
+}
+
 /** Trim + uppercase; null when the value is not a well-formed order code. */
 export function normalizeOrderCode(value: unknown): string | null {
   if (typeof value !== "string") return null;

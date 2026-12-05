@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe, PRICE_TIERS } from "@/lib/stripe";
 import { LETTY_PRICE_CENTS, grantPaidCredit, recordPurchase } from "@/lib/letty-challenge";
-import { recordStorePurchase, getStoreContact } from "@/lib/connect";
+import { recordStorePurchase, getStoreContact, getStoreByStripeAccountId, describeCheckoutSessionItems } from "@/lib/connect";
+import { classifyCheckoutSession } from "@/lib/order-rules";
 import { formatShippingAddress, sendOrderConfirmation } from "@/lib/orders";
 import { getSQL } from "@/lib/db";
 import Stripe from "stripe";
@@ -53,8 +54,23 @@ export async function POST(request: NextRequest) {
       const session = event.data.object as Stripe.Checkout.Session;
 
       // Connect store purchase: direct charge on a store's connected account.
-      if (event.account && session.metadata?.kind === "store_purchase" && session.payment_status === "paid") {
-        const storeId = session.metadata.store_id;
+      // Tagged sessions are the Mall's own checkout; untagged paid sessions on a
+      // connected account are the store's own Stripe links. Record both — the
+      // books must never silently undercount a sale.
+      const purchaseSource = classifyCheckoutSession({
+        hasConnectedAccount: !!event.account,
+        metadataKind: session.metadata?.kind ?? null,
+        mode: session.mode,
+        paymentStatus: session.payment_status,
+      });
+
+      if (purchaseSource) {
+        const accountId = event.account as string;
+        const storeId =
+          purchaseSource === "mall_checkout"
+            ? session.metadata?.store_id ?? null
+            : (await getStoreByStripeAccountId(accountId))?.id ?? null;
+
         if (storeId) {
           const shippingDetails = session.collected_information?.shipping_details ?? null;
           const shipping = formatShippingAddress(
@@ -62,29 +78,35 @@ export async function POST(request: NextRequest) {
             shippingDetails?.name ?? session.customer_details?.name ?? null
           );
           const buyerEmail = session.customer_details?.email ?? null;
-          const productName = session.metadata.product_name ?? "Your order";
+          let productName = session.metadata?.product_name ?? null;
+          if (!productName && purchaseSource === "external_link") {
+            productName = (await describeCheckoutSessionItems(session.id, accountId)) ?? "External sale";
+          }
 
           const result = await recordStorePurchase({
             sessionId: session.id,
             storeId,
-            productId: session.metadata.product_id ?? null,
+            productId: session.metadata?.product_id ?? null,
             amountCents: session.amount_total ?? 0,
             currency: session.currency ?? "usd",
             buyerEmail,
             buyerName: session.customer_details?.name ?? null,
             shippingAddress: shipping,
             productName,
+            source: purchaseSource,
           });
 
-          // Only on first record — webhook retries must not re-send the receipt.
-          if (result.inserted && result.orderCode) {
+          // Buyer receipts only for the Mall's own checkout. A store's own
+          // Stripe links may already email their own receipt; a second one from
+          // the Mall would confuse their customer.
+          if (result.inserted && result.orderCode && purchaseSource === "mall_checkout") {
             const contact = await getStoreContact(storeId);
             await sendOrderConfirmation({
               to: buyerEmail,
               bcc: contact.email,
               storeName: contact.name,
               orderCode: result.orderCode,
-              productName,
+              productName: productName ?? "Your order",
               amountCents: session.amount_total ?? 0,
               currency: session.currency ?? "usd",
               shippingAddress: shipping,

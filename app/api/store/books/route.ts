@@ -44,6 +44,7 @@ export async function GET(req: NextRequest) {
       summary: meta.summary,
       products: meta.products,
       months: meta.months,
+      sources: meta.sources,
       multiCurrency:
         Object.keys(
           orders.reduce<Record<string, number>>((acc, o) => {

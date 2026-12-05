@@ -254,6 +254,30 @@ export interface BooksOrder {
   currency: string;
   createdAt: string;
   shippedAt: string | null;
+  source?: "mall_checkout" | "external_link";
+}
+
+export type SourceKind = "mall_checkout" | "external_link";
+
+export interface SourceLine {
+  source: SourceKind;
+  orders: number;
+  grossCents: number;
+}
+
+/** Always returns both lines (zeros included) so the UI never hides a channel. */
+export function sourceBreakdown(orders: BooksOrder[], currency?: string): SourceLine[] {
+  const lines: Record<SourceKind, SourceLine> = {
+    mall_checkout: { source: "mall_checkout", orders: 0, grossCents: 0 },
+    external_link: { source: "external_link", orders: 0, grossCents: 0 },
+  };
+  for (const o of orders) {
+    if (currency && (o.currency || "usd").toLowerCase() !== currency) continue;
+    const key: SourceKind = o.source === "external_link" ? "external_link" : "mall_checkout";
+    lines[key].orders += 1;
+    lines[key].grossCents += o.amountCents || 0;
+  }
+  return [lines.mall_checkout, lines.external_link];
 }
 
 export function inPeriod(order: { createdAt: string }, period: ResolvedPeriod): boolean {
@@ -402,7 +426,7 @@ function singleLine(value: string | null | undefined): string {
 /** Full ledger — the universal file. */
 export function buildOrdersCsv(orders: BooksOrder[], tz = BOOKS_TZ): string {
   const rows: unknown[][] = [
-    ["Order Code", "Date", "Time", "Product", "Buyer", "Buyer Email", "Ship To", "Amount", "Currency", "Status"],
+    ["Order Code", "Date", "Time", "Product", "Buyer", "Buyer Email", "Ship To", "Amount", "Currency", "Status", "Source"],
   ];
   for (const o of orders) {
     let time = "";
@@ -421,6 +445,7 @@ export function buildOrdersCsv(orders: BooksOrder[], tz = BOOKS_TZ): string {
       centsToAmount(o.amountCents),
       (o.currency || "usd").toUpperCase(),
       o.shippedAt ? `Shipped ${isoDateEt(o.shippedAt, tz)}` : "To ship",
+      o.source === "external_link" ? "External link" : "Mall checkout",
     ]);
   }
   return buildCsv(rows);
