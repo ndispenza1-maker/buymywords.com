@@ -31,6 +31,7 @@ export async function GET(req: NextRequest) {
       orders: orders.map((o) => ({
         orderCode: o.order_code,
         productName: o.product_name,
+        quantity: o.quantity ?? 1,
         buyerName: o.buyer_name,
         buyerEmail: o.buyer_email,
         shippingAddress: o.shipping_address,

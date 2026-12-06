@@ -4,7 +4,7 @@ import NavBar from "@/components/NavBar";
 import { notFound } from "next/navigation";
 import StoreBuilder from "@/components/StoreBuilder";
 import StoreShop, { type ShopProduct } from "@/components/StoreShop";
-import { listProducts, formatCents } from "@/lib/connect";
+import { listProducts, formatCents, storeAllowsQuantity } from "@/lib/connect";
 
 function toHttpsUrl(value: string | null): string | null {
   if (!value) return null;
@@ -41,6 +41,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
 
   const store = stores[0];
   const isOwner = user?.id === store.user_id;
+  const allowQuantity = storeAllowsQuantity(store.store_name);
 
   // Native shop: visitors only, and only once the store can take payments.
   let shopProducts: ShopProduct[] = [];
@@ -154,13 +155,21 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
           </div>
         </>
       ) : (
-        <StoreVisitorView store={store} products={shopProducts} />
+        <StoreVisitorView store={store} products={shopProducts} allowQuantity={allowQuantity} />
       )}
     </>
   );
 }
 
-function StoreVisitorView({ store, products }: { store: Record<string, unknown>; products: ShopProduct[] }) {
+function StoreVisitorView({
+  store,
+  products,
+  allowQuantity,
+}: {
+  store: Record<string, unknown>;
+  products: ShopProduct[];
+  allowQuantity: boolean;
+}) {
   const storeName = store.store_name as string;
   const storeDescription = store.store_description as string | null;
   const storeType = store.store_type as string;
@@ -199,7 +208,12 @@ function StoreVisitorView({ store, products }: { store: Record<string, unknown>;
           title={storeName}
         />
         {products.length > 0 && (
-          <StoreShop storeId={store.id as string} storeName={storeName} products={products} />
+          <StoreShop
+            storeId={store.id as string}
+            storeName={storeName}
+            products={products}
+            allowQuantity={allowQuantity}
+          />
         )}
       </main>
     );
@@ -270,7 +284,12 @@ function StoreVisitorView({ store, products }: { store: Record<string, unknown>;
         </div>
       </div>
       {products.length > 0 && (
-        <StoreShop storeId={store.id as string} storeName={storeName} products={products} />
+        <StoreShop
+          storeId={store.id as string}
+          storeName={storeName}
+          products={products}
+          allowQuantity={allowQuantity}
+        />
       )}
     </main>
   );

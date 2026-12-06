@@ -24,6 +24,10 @@ export async function POST(req: NextRequest) {
 
   const storeId = typeof body.store_id === "string" ? body.store_id : "";
   const productId = typeof body.product_id === "string" ? body.product_id : "";
+  const quantity =
+    typeof body.quantity === "number" || typeof body.quantity === "string"
+      ? body.quantity
+      : undefined;
 
   if (!UUID_RE.test(storeId) || !UUID_RE.test(productId)) {
     return NextResponse.json({ error: "Invalid product" }, { status: 400 });
@@ -38,7 +42,7 @@ export async function POST(req: NextRequest) {
 
   const origin = req.headers.get("origin") || DEFAULT_ORIGIN;
 
-  const result = await createStoreCheckout({ storeId, productId, origin });
+  const result = await createStoreCheckout({ storeId, productId, origin, quantity });
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status || 400 });
   }

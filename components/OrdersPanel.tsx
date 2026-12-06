@@ -6,6 +6,7 @@ import { matchesShipFilter, summarizeOrders, type ShipFilter } from "@/lib/order
 type Order = {
   orderCode: string | null;
   productName: string | null;
+  quantity: number;
   buyerName: string | null;
   buyerEmail: string | null;
   shippingAddress: string | null;
@@ -338,6 +339,7 @@ export default function OrdersPanel({ storeUserId, storePath }: OrdersPanelProps
 
                     <p className="text-sm mt-1" style={{ color: "var(--text)" }}>
                       {o.productName || "Order"}
+                      {(o.quantity ?? 1) > 1 && ` × ${o.quantity}`}
                       <span className="text-xs" style={{ color: "var(--text-muted)" }}>
                         {" · "}
                         {shortDate(o.createdAt)}

@@ -9,6 +9,55 @@
 export const MAX_PRICE_CENTS = 5_000_000; // $50,000.00
 export const MAX_PRODUCTS = 50;
 
+/** Per-item cap on the buy button's quantity stepper. */
+export const MAX_STORE_QUANTITY = 20;
+
+/**
+ * Stores that show a quantity stepper on the buy shelf (lowercase names).
+ * Rollout is deliberate: only Spinnlitz for now.
+ */
+export const QUANTITY_STORE_NAMES = ["spinnlitz"];
+
+export function storeAllowsQuantity(storeName: unknown): boolean {
+  if (typeof storeName !== "string") return false;
+  return QUANTITY_STORE_NAMES.includes(storeName.trim().toLowerCase());
+}
+
+export type QuantityResult =
+  | { ok: true; quantity: number }
+  | { ok: false; error: string };
+
+/**
+ * Parses the buyer's requested quantity. Missing/blank means 1 (the old
+ * behaviour). Whole numbers only, 1..MAX_STORE_QUANTITY.
+ */
+export function parseQuantity(input: unknown): QuantityResult {
+  if (input === null || input === undefined || input === "") {
+    return { ok: true, quantity: 1 };
+  }
+
+  let quantity: number;
+  if (typeof input === "number") {
+    quantity = input;
+  } else if (typeof input === "string" && /^\d+$/.test(input.trim())) {
+    quantity = Number(input.trim());
+  } else {
+    return { ok: false, error: "Quantity must be a whole number." };
+  }
+
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return { ok: false, error: "Quantity must be at least 1." };
+  }
+  if (quantity > MAX_STORE_QUANTITY) {
+    return {
+      ok: false,
+      error: `Quantity must be ${MAX_STORE_QUANTITY} or less.`,
+    };
+  }
+
+  return { ok: true, quantity };
+}
+
 export type PriceResult =
   | { ok: true; cents: number }
   | { ok: false; error: string };

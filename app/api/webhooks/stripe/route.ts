@@ -93,6 +93,7 @@ export async function POST(request: NextRequest) {
             buyerName: session.customer_details?.name ?? null,
             shippingAddress: shipping,
             productName,
+            quantity: Math.max(1, Number(session.metadata?.quantity) || 1),
             source: purchaseSource,
           });
 

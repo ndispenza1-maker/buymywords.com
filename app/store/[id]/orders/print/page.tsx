@@ -158,7 +158,7 @@ export default async function PrintOrdersPage({
                 <tbody>
                   <tr>
                     <td style={{ fontSize: 14, padding: "10px 0" }}>{o.product_name || "Order"}</td>
-                    <td style={{ fontSize: 14, textAlign: "center", padding: "10px 0" }}>1</td>
+                    <td style={{ fontSize: 14, textAlign: "center", padding: "10px 0" }}>{o.quantity ?? 1}</td>
                     <td style={{ fontSize: 14, textAlign: "right", padding: "10px 0" }}>
                       {formatMoney(o.amount_cents, o.currency)}
                     </td>

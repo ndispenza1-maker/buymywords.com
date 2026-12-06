@@ -15,6 +15,8 @@ import { generateOrderCode } from "./orders";
 import {
   deriveConnectStatus,
   parsePriceToCents,
+  parseQuantity,
+  storeAllowsQuantity,
   validateProductName,
   validateProductDescription,
   MAX_PRODUCTS,
@@ -38,6 +40,7 @@ export interface StoreOrder {
   stripe_session_id: string;
   order_code: string | null;
   product_name: string | null;
+  quantity: number;
   buyer_email: string | null;
   buyer_name: string | null;
   shipping_address: string | null;
@@ -103,6 +106,7 @@ async function ensureSchema(): Promise<void> {
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS buyer_name TEXT`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipping_address TEXT`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS product_name TEXT`;
+  await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS quantity INTEGER NOT NULL DEFAULT 1`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS shipped_at TIMESTAMP`;
   await sql`ALTER TABLE store_purchases ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'mall_checkout'`;
   await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_store_purchases_order_code ON store_purchases(order_code) WHERE order_code IS NOT NULL`;
@@ -436,12 +440,19 @@ export async function createStoreCheckout(params: {
   storeId: string;
   productId: string;
   origin: string;
+  quantity?: unknown;
 }): Promise<CheckoutResult> {
   await ensureSchema();
   const sql = getSQL();
 
+  const parsedQuantity = parseQuantity(params.quantity);
+  if (!parsedQuantity.ok) {
+    return { ok: false, error: parsedQuantity.error, status: 400 };
+  }
+  const quantity = parsedQuantity.quantity;
+
   const rows = await sql`
-    SELECT s.id, s.user_id, s.stripe_account_id, s.charges_enabled,
+    SELECT s.id, s.user_id, s.store_name, s.stripe_account_id, s.charges_enabled,
            p.id AS product_id, p.name, p.description, p.price_cents, p.currency, p.active
     FROM stores s
     JOIN store_products p ON p.store_id = s.id
@@ -463,6 +474,13 @@ export async function createStoreCheckout(params: {
       status: 400,
     };
   }
+  if (quantity > 1 && !storeAllowsQuantity(row.store_name)) {
+    return {
+      ok: false,
+      error: "Quantity isn't available for this store.",
+      status: 400,
+    };
+  }
 
   try {
     const stripe = getStripe();
@@ -481,7 +499,7 @@ export async function createStoreCheckout(params: {
                   : {}),
               },
             },
-            quantity: 1,
+            quantity,
           },
         ],
         success_url: `${params.origin}/store/${row.user_id}?paid=1`,
@@ -493,6 +511,7 @@ export async function createStoreCheckout(params: {
           store_id: params.storeId,
           product_id: params.productId,
           product_name: String(row.name),
+          quantity: String(quantity),
         },
       },
       { stripeAccount: row.stripe_account_id as string }
@@ -512,7 +531,7 @@ export async function createStoreCheckout(params: {
 /* ── Fulfilment (Orders tab) ── */
 
 const ORDER_COLUMNS = `
-  stripe_session_id, order_code, product_name, buyer_email, buyer_name,
+  stripe_session_id, order_code, product_name, quantity, buyer_email, buyer_name,
   shipping_address, amount_cents, currency, created_at, shipped_at, source
 `;
 
@@ -699,6 +718,7 @@ export async function recordStorePurchase(p: {
   buyerName?: string | null;
   shippingAddress?: string | null;
   productName?: string | null;
+  quantity?: number;
   source?: "mall_checkout" | "external_link";
 }): Promise<{ inserted: boolean; orderCode: string | null }> {
   await ensureSchema();
@@ -710,13 +730,14 @@ export async function recordStorePurchase(p: {
       const rows = await sql`
         INSERT INTO store_purchases (
           stripe_session_id, store_id, product_id, amount_cents, currency,
-          order_code, buyer_email, buyer_name, shipping_address, product_name, source
+          order_code, buyer_email, buyer_name, shipping_address, product_name,
+          quantity, source
         )
         VALUES (
           ${p.sessionId}, ${p.storeId}, ${p.productId}, ${p.amountCents}, ${p.currency},
           ${code}, ${p.buyerEmail ?? null}, ${p.buyerName ?? null},
           ${p.shippingAddress ?? null}, ${p.productName ?? null},
-          ${p.source ?? "mall_checkout"}
+          ${p.quantity ?? 1}, ${p.source ?? "mall_checkout"}
         )
         ON CONFLICT (stripe_session_id) DO NOTHING
         RETURNING order_code

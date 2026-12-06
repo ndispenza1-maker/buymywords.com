@@ -13,6 +13,9 @@ import {
   deriveConnectStatus,
   MAX_PRICE_CENTS,
   MAX_PRODUCTS,
+  MAX_STORE_QUANTITY,
+  parseQuantity,
+  storeAllowsQuantity,
 } from "../lib/connect-rules.ts";
 
 let pass = 0;
@@ -154,6 +157,30 @@ ok(
 
 /* ── constants ── */
 eq("max products", MAX_PRODUCTS, 50);
+
+/* ── buy-button quantity ── */
+eq("max store quantity", MAX_STORE_QUANTITY, 20);
+eq("missing quantity defaults to 1", parseQuantity(undefined), { ok: true, quantity: 1 });
+eq("null quantity defaults to 1", parseQuantity(null), { ok: true, quantity: 1 });
+eq("quantity from number", parseQuantity(3), { ok: true, quantity: 3 });
+eq("quantity from numeric string", parseQuantity("4"), { ok: true, quantity: 4 });
+eq("quantity zero rejected", parseQuantity(0).ok, false);
+eq("negative quantity rejected", parseQuantity(-2).ok, false);
+eq("fractional quantity rejected", parseQuantity(1.5).ok, false);
+eq("non-numeric quantity rejected", parseQuantity("three").ok, false);
+eq("NaN quantity rejected", parseQuantity(Number.NaN).ok, false);
+eq("quantity above max rejected", parseQuantity(MAX_STORE_QUANTITY + 1).ok, false);
+eq("quantity at max allowed", parseQuantity(MAX_STORE_QUANTITY).ok, true);
+const overMax = parseQuantity(MAX_STORE_QUANTITY + 1);
+ok(
+  "quantity error explains the limit",
+  !overMax.ok && overMax.error.includes(String(MAX_STORE_QUANTITY))
+);
+
+ok("Spinnlitz allows quantity", storeAllowsQuantity("Spinnlitz"));
+ok("Spinnlitz match is case/space insensitive", storeAllowsQuantity("  spinnlitz "));
+ok("other stores do not allow quantity", storeAllowsQuantity("Cardboard Corner") === false);
+ok("missing store name does not allow quantity", storeAllowsQuantity(null) === false);
 
 const total = pass + fail;
 console.log(`\n${pass}/${total} checks passed, ${fail} failed`);
